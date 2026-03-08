@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loud Bang!</title>
+    <link rel="stylesheet" href="ccs-dodji.css">
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #1a202c; /* Dark background color */
+            color: #e2e8f0; /* Light text color */
+            font-family: 'Press Start 2P', cursive;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        canvas {
+            border: 2px solid #4a5568;
+            background-color: #2d3748;
+            display: block;
+            touch-action: none; /* Prevents scrolling and zooming on the canvas */
+            max-width: 90vw;
+            max-height: 70vh;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            /* Add an animation for the shake effect */
+            transform-origin: center;
+        }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        
+        .shake {
+            animation: shake 0.5s;
+        }
+        
+        #main-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #game-info {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            text-shadow: 2px 2px #000;
+        }
+        
+        #health-bar-container {
+            width: 200px;
+            height: 20px;
+            background-color: #555;
+            border-radius: 10px;
+            border: 2px solid #fff;
+            margin-bottom: 10px;
+        }
+
+        #health-bar {
+            width: 100%;
+            height: 100%;
+            background-color: #ff0000;
+            border-radius: 8px;
+            transition: width 0.3s ease-in-out;
+        }
+        
+        #menu-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+
+        #menu-title {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        #menu-text {
+            font-size: 1rem;
+            line-height: 1.5;
+            margin-bottom: 20px;
+            max-width: 80%;
+        }
+
+        #menu-button {
+            background-color: #4c51bf;
+            color: #e2e8f0;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: background-color 0.2s;
+        }
+
+        #menu-button:hover {
+            background-color: #667eea;
+        }
+
+        #message-box {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            padding: 20px 40px;
+            border-radius: 10px;
+            font-size: 1.5rem;
+            border: 2px solid #e2e8f0;
+            display: none; /* Hidden by default */
+            z-index: 100;
+            white-space: nowrap;
+        }
+        
+        #loud-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #FF0000;
+            font-size: 5rem;
+            font-weight: bold;
+            display: none;
+            z-index: 101;
+            animation: fadeInOut 1s ease-in-out;
+        }
+        
+        @keyframes fadeInOut {
+            0% { opacity: 0; }
+            50% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        
+        #loud-bang-display {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .loud-bang-text {
+            color: #ffdd00;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+        
+        #sound-toggle-button {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: #4a51bf;
+            color: #e2e8f0;
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.8rem;
+        }
+
+
+        /* Container for touch buttons */
+        #mobile-controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .control-button {
+            background-color: #4a5568;
+            color: #e2e8f0;
+            border: none;
+            padding: 20px 30px;
+            font-size: 2rem;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            user-select: none; /* Prevents text selection */
+            touch-action: manipulation;
+        }
+
+        .control-button:active {
+            background-color: #2d3748;
+            transform: scale(0.95);
+        }
+
+        /* Hide mobile controls on large screens */
+        @media (min-width: 768px) {
+            #mobile-controls {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1 class="text-3xl font-bold mt-4 mb-4">Loud Bang!</h1>
+    <div id="main-container">
+        <div id="game-info" class="mt-4 text-center">
+            <p>Score : <span id="score">0$</span> | Billets : <span id="banknotes-counter">0</span> | Niveau : <span id="level-counter">1</span></p>
+        </div>
+        
+        <!-- Player health bar -->
+        <div id="health-bar-container">
+            <div id="health-bar"></div>
+        </div>
+        
+        <canvas id="gameCanvas"></canvas>
+        <button id="sound-toggle-button">Désactiver le son</button>
+
+        <div class="mt-4 text-center">
+            <p>Utilisez les flèches directionnelles ← et → pour vous déplacer.</p>
+            <p>↑ pour sauter (double saut possible), ↓ pour vous accroupir et barre d'espace pour tirer.</p>
+            <p>Sur mobile, utilisez les boutons ci-dessous.</p>
+            <p>Appuyez sur 'Z' pour le "Loud Bang!"</p>
+        </div>
+
+        <!-- Container for touch buttons -->
+        <div id="mobile-controls">
+            <button id="left-button" class="control-button">←</button>
+            <button id="jump-button" class="control-button">↑</button>
+            <button id="right-button" class="control-button">→</button>
+        </div>
+
+        <!-- Message box for notifications -->
+        <div id="message-box"></div>
+        <div id="loud-message" style="color: #FF0000; font-family: 'Press Start 2P', cursive; font-size: 5rem;">LOUD!</div>
+        
+        <!-- Loud Bang! uses display -->
+        <div id="loud-bang-display">
+            <span id="loud-bang-1" class="loud-bang-text">LOUD!</span>
+            <span id="loud-bang-2" class="loud-bang-text">LOUD!</span>
+            <span id="loud-bang-3" class="loud-bang-text">LOUD!</span>
+        </div>
+        
+        <!-- Main menu overlay -->
+        <div id="menu-container">
+            <div id="menu-title">Loud Bang!</div>
+            <div id="menu-text">
+                <p><strong>Contrôles :</strong></p>
+                <p>Flèches ← → : Déplacements</p>
+                <p>Flèche ↑ : Sauter (double saut disponible)</p>
+                <p>Flèche ↓ : S'accroupir (esquive les tirs)</p>
+                <p>Barre Espace : Tirer</p>
+                <p>Touche 'Z' : Utiliser Loud! (3 utilisations)</p>
+                <p>Touche Echap : Pause / Menu</p>
+                <p id="best-score-display">Meilleur score : 0$</p>
+                <p><strong>Appuyez sur la barre Espace pour commencer.</strong></p>
+            </div>
+            <button id="sound-toggle-button-menu">Désactiver le son</button>
+        </div>
+    </div>
+
+    <script>
+const playerImg = document.getElementById('player-image');
+        window.onload = function() {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+            const messageBox = document.getElementById('message-box');
+            const loudMessageElement = document.getElementById('loud-message');
+            const scoreElement = document.getElementById('score');
+            const banknoteCounterElement = document.getElementById('banknotes-counter');
+            const levelCounterElement = document.getElementById('level-counter');
+            const healthBarElement = document.getElementById('health-bar');
+            const loudBangUsesElements = [
+                document.getElementById('loud-bang-1'),
+                document.getElementById('loud-bang-2'),
+                document.getElementById('loud-bang-3')
+            ];
+            const menuContainer = document.getElementById('menu-container');
+            const bestScoreDisplay = document.getElementById('best-score-display');
+            const soundToggleButton = document.getElementById('sound-toggle-button');
+            const soundToggleButtonMenu = document.getElementById('sound-toggle-button-menu');
+
+            // Game state management
+            let gameState = 'menu'; // 'menu', 'playing', 'paused', 'gameOver'
+            let soundEnabled = true;
+            let bestScore = localStorage.getItem('bestScore') || 0;
+            bestScoreDisplay.textContent = `Meilleur score : ${bestScore}$`;
+
+            // Adjust canvas size to window size
+            const gameWidth = 800;
+            const gameHeight = 600;
+            canvas.width = gameWidth;
+            canvas.height = gameHeight;
+            
+            function resizeCanvas() {
+                const ratio = Math.min(window.innerWidth / gameWidth, window.innerHeight / gameHeight);
+                canvas.style.width = (gameWidth * ratio) + 'px';
+                canvas.style.height = (gameHeight * ratio) + 'px';
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            // Game properties
+            const gravity = 0.5;
+            const friction = 0.8;
+            let keys = {};
+            let isGameOver = false;
+            let score = 0;
+            let banknotesCollected = 0;
+            let currentLevelIndex = 0;
+            let loudBangUses = 3;
+            let isLoudBangActive = false;
+            let downKeyPressedTime = 0;
+            const downKeyThreshold = 500; // 0.5 seconds
+            let invincibleTimer = null;
+            
+            // Define the player
+            let player = {
+                x: 50,
+                y: 50,
+                width: 30,
+                height: 50,
+                speed: 5,
+                jumpStrength: -12,
+                jumpsLeft: 2,
+                crouchHeight: 25,
+                isCrouching: false,
+                canFallThrough: false,
+                velocityX: 0,
+                velocityY: 0,
+                onGround: false,
+                direction: 1, // 1 for right, -1 for left
+                health: 100,
+                maxHealth: 100,
+                invincible: false,
+                invincibleDuration: 2000 // 2 seconds of invincibility after being hit or level start
+            };
+            
+            // Projectile properties
+            let projectiles = [];
+            let enemyProjectiles = [];
+            const pistolFireRate = 500;
+            const enemyFireRate = 2000;
+            let lastShotTime = 0;
+            let lastEnemyShotTime = 0;
+
+            // Define banknote types
+            const banknoteTypes = [
+                { color: '#e53e3e', value: 10 }, // Red
+                { color: '#4c51bf', value: 20 }, // Blue
+                { color: '#38a169', value: 100 }, // Green
+                { color: '#ffdd00', value: 200 }, // Yellow
+                { color: '#800080', value: 500 }, // Purple
+            ];
+            
+            // Blood splatter properties
+            let bloodSplatter = [];
+            
+            function createBloodSplatter(x, y) {
+                for (let i = 0; i < 20; i++) {
+                    bloodSplatter.push({
+                        x: x,
+                        y: y,
+                        size: 5 + Math.random() * 5,
+                        velocityX: Math.random() * 8 - 4,
+                        velocityY: Math.random() * 8 - 4,
+                        lifespan: 60
+                    });
+                }
+            }
+            
+            // Function to generate banknotes
+            function generateBanknotes(level) {
+                let newBanknotes = [];
+                const numBanknotes = 5 + Math.floor(level / 2);
+                for (let i = 0; i < numBanknotes; i++) {
+                    const banknoteType = banknoteTypes[Math.floor(Math.random() * banknoteTypes.length)];
+                    let platform = currentPlatforms[Math.floor(Math.random() * currentPlatforms.length)];
+                    newBanknotes.push({
+                        x: platform.x + Math.random() * (platform.width - 25),
+                        y: platform.y - 35,
+                        width: 25,
+                        height: 15,
+                        color: banknoteType.color,
+                        value: banknoteType.value,
+                        collected: false
+                    });
+                }
+                return newBanknotes;
+            }
+            
+            // Define mine properties
+            let mines = [];
+
+            // Function to generate mines
+            function generateMines(level) {
+                let newMines = [];
+                const numMines = Math.floor(level / 5);
+                for (let i = 0; i < numMines; i++) {
+                    let platform = currentPlatforms[Math.floor(Math.random() * currentPlatforms.length)];
+                    newMines.push({
+                        x: platform.x + Math.random() * (platform.width - 20),
+                        y: platform.y - 10,
+                        width: 20,
+                        height: 10,
+                        color: 'red',
+                        damage: 50,
+                        isExploded: false
+                    });
+                }
+                return newMines;
+            }
+            
+            function generateBoss(level) {
+                const boss = {
+                    x: gameWidth / 2 - 15,
+                    y: gameHeight - 70,
+                    width: 30,
+                    height: 50,
+                    color: '#666',
+                    speed: 2,
+                    jumpStrength: -10,
+                    velocityY: 0,
+                    onGround: false,
+                    direction: 1,
+                    minX: 0,
+                    maxX: gameWidth - 30,
+                    canShoot: true,
+                    isCop: false,
+                    isExplosive: false,
+                    isBoss: true,
+                    health: 500,
+                    maxHealth: 500,
+                    lastShot: 0,
+                    lastSpawn: 0,
+                    spawnRate: 7000,
+                    level: level,
+                    mode: 'pursue',
+                    modeTimer: Date.now()
+                };
+                return [boss];
+            }
+
+            // Function to generate enemies
+            function generateEnemies(level) {
+                let newEnemies = [];
+                if (level === 10) {
+                    newEnemies = generateBoss(level);
+                } else if (level === 11) {
+                    const numEnemies = 3 + Math.floor(level / 5);
+                    for(let i=0; i<numEnemies; i++) {
+                         let platform = currentPlatforms[Math.floor(Math.random() * currentPlatforms.length)];
+                         let enemy = {
+                            x: platform.x + Math.random() * (platform.width - 30),
+                            y: platform.y - 50,
+                            width: 30,
+                            height: 50,
+                            color: '#4c51bf',
+                            speed: 3 + (level / 10),
+                            direction: Math.random() > 0.5 ? 1 : -1,
+                            minX: platform.x,
+                            maxX: platform.x + platform.width - 30,
+                            canShoot: true,
+                            isCop: true,
+                            isExplosive: false,
+                            health: 100,
+                            maxHealth: 100,
+                            isStunned: false,
+                            stunTimer: 0,
+                            targetPlayer: true
+                        };
+                        newEnemies.push(enemy);
+                    }
+                } else {
+                    const numEnemies = 2 + Math.floor(level / 2);
+                    for (let i = 0; i < numEnemies; i++) {
+                        let platform = currentPlatforms[Math.floor(Math.random() * currentPlatforms.length)];
+                        let enemy = {
+                            x: platform.x + Math.random() * (platform.width - 30),
+                            y: platform.y - 50,
+                            width: 30,
+                            height: 50,
+                            color: '#e53e3e',
+                            speed: 1.5 + (level / 10),
+                            direction: Math.random() > 0.5 ? 1 : -1,
+                            minX: platform.x,
+                            maxX: platform.x + platform.width - 30,
+                            canShoot: level >= 5,
+                            isCop: level >= 10 && Math.random() > 0.8,
+                            isExplosive: level >= 20 && Math.random() > 0.9,
+                            health: 100,
+                            maxHealth: 100,
+                            isStunned: false,
+                            stunTimer: 0
+                        };
+
+                        if (enemy.isCop) {
+                            enemy.color = '#4c51bf';
+                            enemy.speed = 3 + (level / 10);
+                        }
+                        if (enemy.isExplosive) {
+                            enemy.color = '#800080';
+                        }
+                        newEnemies.push(enemy);
+                    }
+                }
+                return newEnemies;
+            }
+            
+            // Function to generate random platforms
+            function generatePlatforms(level) {
+                let newPlatforms = [
+                    { x: 0, y: gameHeight - 20, width: gameWidth, height: 20, color: '#38a169' }
+                ];
+                const numPlatforms = 3 + Math.floor(level / 5);
+                for(let i = 0; i < numPlatforms; i++) {
+                    newPlatforms.push({
+                        x: Math.random() * (gameWidth - 150),
+                        y: gameHeight - 100 - i * 100 - Math.random() * 50,
+                        width: 100 + Math.random() * 150,
+                        height: 20,
+                        color: '#4c51bf'
+                    });
+                }
+                return newPlatforms;
+            }
+
+            let currentPlatforms = [];
+            let currentBanknotes = [];
+            let currentEnemies = [];
+
+            function resetGame() {
+                isGameOver = false;
+                score = 0;
+                banknotesCollected = 0;
+                currentLevelIndex = 0;
+                loudBangUses = 3;
+                player.health = 100;
+                projectiles = [];
+                enemyProjectiles = [];
+                
+                loudBangUsesElements.forEach(el => el.style.opacity = 1);
+                
+                scoreElement.textContent = score + '$';
+                banknoteCounterElement.textContent = banknotesCollected;
+                healthBarElement.style.width = '100%';
+                
+                hideMessage();
+
+                loadLevel(currentLevelIndex);
+            }
+
+            // Function to load a new level
+            function loadLevel(levelIndex) {
+                if (levelIndex > 25) {
+                    showMessage("Congratulations! You completed the game! Press Space to play again.");
+                    isGameOver = true;
+                    return;
+                }
+                
+                currentBanknotes.forEach(banknote => {
+                    if (!banknote.collected) {
+                        score += banknote.value;
+                    }
+                });
+
+                currentLevelIndex = levelIndex;
+                levelCounterElement.textContent = currentLevelIndex + 1;
+                banknotesCollected = 0;
+                banknoteCounterElement.textContent = banknotesCollected;
+                scoreElement.textContent = score + '$';
+                
+                currentPlatforms = generatePlatforms(currentLevelIndex);
+                currentEnemies = generateEnemies(currentLevelIndex);
+                currentBanknotes = generateBanknotes(currentLevelIndex);
+                projectiles = [];
+                enemyProjectiles = [];
+                
+                // Set player invincibility for 2 seconds at the start of the level
+                player.invincible = true;
+                if (invincibleTimer) {
+                    clearTimeout(invincibleTimer);
+                }
+                invincibleTimer = setTimeout(() => {
+                    player.invincible = false;
+                }, 2000);
+
+                // Find a safe spot for the player to start
+                let safePlatform = currentPlatforms.find(p => {
+                    const hasEnemy = currentEnemies.some(enemy => 
+                        checkCollision({x: p.x, y: p.y - player.height, width: player.width, height: player.height}, enemy)
+                    );
+                    const hasMine = mines.some(mine => 
+                        checkCollision({x: p.x, y: p.y - player.height, width: player.width, height: player.height}, mine)
+                    );
+                    return !hasEnemy && !hasMine && p.y < gameHeight - 100;
+                });
+                if (!safePlatform) {
+                    safePlatform = currentPlatforms[0];
+                }
+                
+                // Position player on the left side of the safe platform
+                player.x = safePlatform.x;
+                player.y = safePlatform.y - player.height;
+                player.velocityX = 0;
+                player.velocityY = 0;
+                player.jumpsLeft = 2;
+
+                hideMessage();
+            }
+
+            // Function to display a message
+            function showMessage(text) {
+                messageBox.textContent = text;
+                messageBox.style.display = 'block';
+            }
+            
+            // Function to hide the message
+            function hideMessage() {
+                messageBox.style.display = 'none';
+            }
+            
+            // Function to create a projectile
+            function shoot() {
+                const now = Date.now();
+                const fireRate = pistolFireRate;
+                const bulletDamage = 50;
+
+                if (now - lastShotTime > fireRate) {
+                    projectiles.push({
+                        x: player.x + (player.direction > 0 ? player.width : 0),
+                        y: player.y + player.height / 2,
+                        width: 10,
+                        height: 5,
+                        color: 'white',
+                        velocityX: player.direction * (8), // Fixed projectile speed
+                        damage: bulletDamage
+                    });
+                    lastShotTime = now;
+                }
+            }
+            
+            // Function to perform Loud Bang!
+            function performLoudBang() {
+                if (loudBangUses > 0 && !isLoudBangActive && !isGameOver) {
+                    loudBangUses--;
+                    loudBangUsesElements[loudBangUses].style.opacity = 0; // Hide one loud bang text
+                    isLoudBangActive = true;
+                    loudMessageElement.style.display = 'block';
+                    canvas.classList.add('shake');
+                    setTimeout(() => {
+                        loudMessageElement.style.display = 'none';
+                        isLoudBangActive = false;
+                        canvas.classList.remove('shake');
+                    }, 500);
+
+                    for (let i = 0; i < currentEnemies.length; i++) {
+                        let enemy = currentEnemies[i];
+                        enemy.isStunned = true;
+                        enemy.stunTimer = Date.now() + 3000; // Stun for 3 seconds
+                    }
+                }
+            }
+            
+            // Handle keyboard inputs
+            window.addEventListener('keydown', (e) => {
+                keys[e.key] = true;
+                if (e.key === 'ArrowDown') {
+                    downKeyPressedTime = Date.now();
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                keys[e.key] = false;
+
+                if (gameState === 'playing') {
+                    if (e.key === ' ') {
+                        shoot();
+                    }
+                    if (e.key.toLowerCase() === 'z') {
+                        performLoudBang();
+                    }
+                    if (e.key === 'ArrowUp') {
+                        if (player.onGround) {
+                            player.velocityY = player.jumpStrength;
+                            player.jumpsLeft = 1;
+                        } else if (player.jumpsLeft > 0) {
+                            player.velocityY = player.jumpStrength;
+                            player.jumpsLeft--;
+                        }
+                    }
+                    if (e.key === 'Escape') {
+                        gameState = 'paused';
+                        menuContainer.style.display = 'flex';
+                        bestScoreDisplay.textContent = `Meilleur score : ${bestScore}$`;
+                    }
+                } else if (gameState === 'menu' || gameState === 'paused' || gameState === 'gameOver') {
+                    if (e.key === ' ') {
+                        gameState = 'playing';
+                        menuContainer.style.display = 'none';
+                        if (isGameOver) {
+                            resetGame();
+                        }
+                    }
+                    if (e.key === 'Escape' && gameState === 'paused') {
+                        gameState = 'playing';
+                        menuContainer.style.display = 'none';
+                    }
+                }
+            });
+
+            // Handle touch inputs
+            const leftButton = document.getElementById('left-button');
+            const rightButton = document.getElementById('right-button');
+            const jumpButton = document.getElementById('jump-button');
+            const loudButton = document.getElementById('loud-bang-button');
+
+            function handleTouchStart(e) {
+                e.preventDefault();
+                if (gameState === 'playing') {
+                    switch(e.target.id) {
+                        case 'left-button': keys['ArrowLeft'] = true; break;
+                        case 'right-button': keys['ArrowRight'] = true; break;
+                        case 'jump-button': 
+                            if (player.jumpsLeft > 0) {
+                                player.velocityY = player.jumpStrength;
+                                player.jumpsLeft--;
+                            }
+                            break;
+                        case 'loud-bang-button':
+                            performLoudBang();
+                            break;
+                    }
+                }
+            }
+
+            function handleTouchEnd(e) {
+                e.preventDefault();
+                if (gameState === 'playing') {
+                    switch(e.target.id) {
+                        case 'left-button': keys['ArrowLeft'] = false; break;
+                        case 'right-button': keys['ArrowRight'] = false; break;
+                        case 'jump-button': 
+                            // Do nothing on touchend for jumping
+                            break;
+                        case 'loud-bang-button':
+                            break;
+                    }
+                }
+            }
+            
+            leftButton.addEventListener('touchstart', handleTouchStart);
+            leftButton.addEventListener('touchend', handleTouchEnd);
+            rightButton.addEventListener('touchstart', handleTouchStart);
+            rightButton.addEventListener('touchend', handleTouchEnd);
+            jumpButton.addEventListener('touchstart', handleTouchStart);
+            jumpButton.addEventListener('touchend', handleTouchEnd);
+            
+            function checkCollision(obj1, obj2) {
+                return obj1.x < obj2.x + obj2.width &&
+                       obj1.x + obj1.width > obj2.x &&
+                       obj1.y < obj2.y + obj2.height &&
+                       obj1.y + obj1.height > obj2.y;
+            }
+            
+            function checkBossCollision(obj1, boss) {
+                const halfWidth1 = obj1.width / 2;
+                const halfHeight1 = obj1.height / 2;
+                const center1X = obj1.x + halfWidth1;
+                const center1Y = obj1.y + halfHeight1;
+
+                const halfWidth2 = boss.width / 2;
+                const halfHeight2 = boss.height / 2;
+                const center2X = boss.x + halfWidth2;
+                const center2Y = boss.y + halfHeight2;
+
+                const dx = center1X - center2X;
+                const dy = center1Y - center2Y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                // Simple circle collision for the boss
+                return distance < Math.max(halfWidth1, halfHeight1) + Math.max(halfWidth2, halfHeight2);
+            }
+            
+            soundToggleButton.addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                soundToggleButton.textContent = soundEnabled ? 'Désactiver le son' : 'Activer le son';
+            });
+            
+            soundToggleButtonMenu.addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                soundToggleButton.textContent = soundEnabled ? 'Désactiver le son' : 'Activer le son';
+                soundToggleButtonMenu.textContent = soundEnabled ? 'Désactiver le son' : 'Activer le son';
+            });
+            
+            function vibrate() {
+                if (soundEnabled && navigator.vibrate) {
+                    navigator.vibrate(200);
+                }
+            }
+            
+            function gameOver() {
+                isGameOver = true;
+                gameState = 'gameOver';
+                messageBox.textContent = `Game Over! Votre score final est de ${score}$. Appuyez sur Espace pour recommencer.`;
+                messageBox.style.display = 'block';
+                if (score > bestScore) {
+                    localStorage.setItem('bestScore', score);
+                    bestScore = score;
+                }
+            }
+
+
+            function gameLoop() {
+                if (gameState === 'playing') {
+                    update();
+                    draw();
+                } else if (gameState === 'menu' || gameState === 'paused' || gameState === 'gameOver') {
+                    drawMenu();
+                }
+                requestAnimationFrame(gameLoop);
+            }
+
+            function update() {
+                // Handle crouching and falling through platforms
+                if (keys['ArrowDown']) {
+                    if (player.onGround && Date.now() - downKeyPressedTime > downKeyThreshold) {
+                        const platform = currentPlatforms.find(p => checkCollision(player, p));
+                        if (platform && platform.y < gameHeight - 50) { // Don't fall through the ground
+                            player.canFallThrough = true;
+                            player.onGround = false;
+                            player.velocityY += 5; // Give a small push down
+                        }
+                    } else if (!player.isCrouching) {
+                        player.height = player.crouchHeight;
+                        player.y += 50 - player.crouchHeight;
+                        player.isCrouching = true;
+                    }
+                } else {
+                    if (player.isCrouching) {
+                        player.height = 50;
+                        player.y -= 50 - player.crouchHeight;
+                        player.isCrouching = false;
+                        player.canFallThrough = false;
+                    }
+                }
+                
+                // Horizontal player movement
+                if (keys['ArrowLeft'] && !player.isCrouching) {
+                    player.velocityX = -player.speed;
+                    player.direction = -1;
+                } else if (keys['ArrowRight'] && !player.isCrouching) {
+                    player.velocityX = player.speed;
+                    player.direction = 1;
+                } else {
+                    player.velocityX *= friction;
+                }
+
+                // Apply gravity
+                player.velocityY += gravity;
+
+                // Update player position
+                player.x += player.velocityX;
+                player.y += player.velocityY;
+                
+                // Wall collision and wall jump
+                if (player.x < 0) {
+                    player.x = 0;
+                    if (keys['ArrowUp'] && !player.onGround) {
+                        player.velocityY = player.jumpStrength;
+                        player.velocityX = player.speed * 1.5; // Wall jump off left wall
+                    }
+                } else if (player.x + player.width > gameWidth) {
+                    player.x = gameWidth - player.width;
+                    if (keys['ArrowUp'] && !player.onGround) {
+                        player.velocityY = player.jumpStrength;
+                        player.velocityX = -player.speed * 1.5; // Wall jump off right wall
+                    }
+                }
+                
+                // World wrap-around (corrected)
+                if (player.x < -player.width) {
+                    player.x = gameWidth;
+                } else if (player.x > gameWidth) {
+                    player.x = -player.width;
+                }
+                
+                // Reset on-ground state
+                player.onGround = false;
+                
+                // Player collision with platforms
+                for (let i = 0; i < currentPlatforms.length; i++) {
+                    let platform = currentPlatforms[i];
+                    if (checkCollision(player, platform)) {
+                        // Top collision
+                        if (!player.canFallThrough && player.y + player.height - player.velocityY <= platform.y) {
+                            player.y = platform.y - player.height;
+                            player.velocityY = 0;
+                            player.onGround = true;
+                            player.jumpsLeft = 2; // Reset double jump
+                        }
+                    }
+                }
+                
+                // Player collision with banknotes
+                for (let i = 0; i < currentBanknotes.length; i++) {
+                    let banknote = currentBanknotes[i];
+                    if (!banknote.collected && checkCollision(player, banknote)) {
+                        banknote.collected = true;
+                        score += banknote.value;
+                        banknotesCollected += 1;
+                    }
+                }
+                
+                // Player collision with mines
+                for (let i = mines.length - 1; i >= 0; i--) {
+                    let mine = mines[i];
+                    if (!mine.isExploded && checkCollision(player, mine)) {
+                        mine.isExploded = true;
+                        if (!player.invincible) {
+                            player.health -= mine.damage;
+                            healthBarElement.style.width = (player.health / player.maxHealth) * 100 + '%';
+                            if (player.health <= 0) {
+                                gameOver();
+                            } else {
+                                vibrate();
+                            }
+                        }
+                        createBloodSplatter(mine.x, mine.y);
+                        mines.splice(i, 1);
+                    }
+                }
+                
+                // Enemy movement and player collision
+                for (let i = currentEnemies.length - 1; i >= 0; i--) {
+                    let enemy = currentEnemies[i];
+
+                    if (enemy.isStunned && Date.now() < enemy.stunTimer) {
+                        // Enemy is stunned, do nothing
+                    } else {
+                         enemy.isStunned = false;
+
+                        if (enemy.isBoss) {
+                            // Boss logic
+                            if (currentLevelIndex + 1 === 10) {
+                                const boss = currentEnemies[0];
+                                const now = Date.now();
+                                
+                                if (now - boss.modeTimer > 7000) {
+                                    if (boss.mode === 'pursue') {
+                                        boss.mode = 'shoot';
+                                        boss.modeTimer = now;
+                                        // Start shooting
+                                        for (let j = 0; j < 4; j++) {
+                                            setTimeout(() => {
+                                                enemyProjectiles.push({
+                                                    x: boss.x + boss.width / 2,
+                                                    y: boss.y + boss.height / 2,
+                                                    width: 10,
+                                                    height: 5,
+                                                    color: 'orange',
+                                                    velocityX: (player.x - boss.x) > 0 ? 8 : -8,
+                                                    damage: 15
+                                                });
+                                            }, j * 150);
+                                        }
+                                    } else {
+                                        boss.mode = 'pursue';
+                                        boss.modeTimer = now;
+                                    }
+                                }
+
+                                if (boss.mode === 'pursue') {
+                                    // Pursue the player
+                                    if (player.x < boss.x) {
+                                        boss.x -= boss.speed;
+                                    } else {
+                                        boss.x += boss.speed;
+                                    }
+                                    if (Math.abs(player.y - boss.y) > 10) {
+                                        if (player.y < boss.y) {
+                                            boss.y -= boss.speed;
+                                        } else {
+                                            boss.y += boss.speed;
+                                        }
+                                    }
+                                }
+                            }
+                            
+                            if (!player.invincible && checkBossCollision(player, enemy)) {
+                                player.health -= 50;
+                                healthBarElement.style.width = (player.health / player.maxHealth) * 100 + '%';
+                                player.invincible = true;
+                                setTimeout(() => { player.invincible = false; }, player.invincibleDuration);
+                                if (player.health <= 0) {
+                                    gameOver();
+                                } else {
+                                    vibrate();
+                                }
+                            }
+
+                        } else {
+                            // Normal enemy movement
+                            enemy.x += enemy.speed * enemy.direction;
+                            
+                            if (enemy.x <= enemy.minX || enemy.x >= enemy.maxX) {
+                                enemy.direction *= -1;
+                            }
+
+                            if (enemy.isCop) {
+                                const dx = player.x - enemy.x;
+                                const dy = player.y - enemy.y;
+                                const distance = Math.sqrt(dx*dx + dy*dy);
+                                if (distance < 200) { // If player is within range
+                                    enemy.x += enemy.speed * (dx > 0 ? 1 : -1);
+                                }
+                            }
+                            
+                            if (!player.isCrouching && enemy.canShoot && Math.random() < 0.005 && Date.now() - lastEnemyShotTime > enemyFireRate) {
+                                enemyProjectiles.push({
+                                    x: enemy.x + enemy.width / 2,
+                                    y: enemy.y + enemy.height / 2,
+                                    width: 10,
+                                    height: 5,
+                                    color: 'orange',
+                                    velocityX: (player.x - enemy.x) > 0 ? 8 : -8,
+                                    damage: 15
+                                });
+                                lastEnemyShotTime = Date.now();
+                            }
+                            
+                            if (!player.invincible && !player.isCrouching && checkCollision(player, enemy)) {
+                                player.health -= 25;
+                                healthBarElement.style.width = (player.health / player.maxHealth) * 100 + '%';
+                                player.invincible = true;
+                                setTimeout(() => { player.invincible = false; }, player.invincibleDuration);
+                                if (enemy.isCop) {
+                                    gameOver();
+                                } else if (player.health <= 0) {
+                                    gameOver();
+                                } else {
+                                    vibrate();
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                // Update player projectiles
+                for (let i = projectiles.length - 1; i >= 0; i--) {
+                    let projectile = projectiles[i];
+                    projectile.x += projectile.velocityX;
+
+                    for (let j = currentEnemies.length - 1; j >= 0; j--) {
+                        let enemy = currentEnemies[j];
+                        if (checkCollision(projectile, enemy)) {
+                            projectiles.splice(i, 1);
+                            enemy.health -= projectile.damage;
+                            
+                            if (enemy.isExplosive) {
+                                for (let k = 0; k < currentEnemies.length; k++) {
+                                    let otherEnemy = currentEnemies[k];
+                                    if (otherEnemy !== enemy && Math.hypot(enemy.x - otherEnemy.x, enemy.y - otherEnemy.y) < 100) {
+                                        otherEnemy.health -= 50;
+                                    }
+                                }
+                                if (Math.hypot(enemy.x - player.x, enemy.y - player.y) < 100) {
+                                    player.health -= 50;
+                                    healthBarElement.style.width = (player.health / player.maxHealth) * 100 + '%';
+                                    if (player.health <= 0) {
+                                        gameOver();
+                                    } else {
+                                        vibrate();
+                                    }
+                                }
+                                if (enemy.health <= 0) {
+                                    createBloodSplatter(enemy.x, enemy.y);
+                                    currentEnemies.splice(j, 1);
+                                    score += 50;
+                                }
+                            } else {
+                                if (enemy.health <= 0) {
+                                    if (enemy.isBoss) {
+                                        if (enemy.level === 10) {
+                                            currentEnemies.splice(j, 1);
+                                            showMessage("Vous avez vaincu le boss final ! Félicitations !");
+                                            gameOver();
+                                        } else {
+                                            currentEnemies.splice(j, 1);
+                                        }
+                                    } else {
+                                        createBloodSplatter(enemy.x, enemy.y);
+                                        currentEnemies.splice(j, 1);
+                                        score += 50;
+                                    }
+                                }
+                            }
+                            break;
+                        }
+                    }
+
+                    if (projectile.x < 0 || projectile.x > gameWidth) {
+                        projectiles.splice(i, 1);
+                    }
+                }
+                
+                // Update enemy projectiles
+                for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
+                    let projectile = enemyProjectiles[i];
+                    projectile.x += projectile.velocityX;
+                    
+                    if (!player.invincible && !player.isCrouching && checkCollision(player, projectile)) {
+                        player.health -= projectile.damage;
+                        healthBarElement.style.width = (player.health / player.maxHealth) * 100 + '%';
+                        player.invincible = true;
+                        setTimeout(() => { player.invincible = false; }, player.invincibleDuration);
+                        if (player.health <= 0) {
+                             gameOver();
+                        } else {
+                             vibrate();
+                        }
+                    }
+                    
+                    if (projectile.x < 0 || projectile.x > gameWidth) {
+                        enemyProjectiles.splice(i, 1);
+                    }
+                }
+                
+                // Update blood splatter particles
+                for (let i = bloodSplatter.length - 1; i >= 0; i--) {
+                    let particle = bloodSplatter[i];
+                    particle.x += particle.velocityX;
+                    particle.y += particle.velocityY;
+                    particle.lifespan--;
+                    if (particle.lifespan <= 0) {
+                        bloodSplatter.splice(i, 1);
+                    }
+                }
+
+
+                // Check if all enemies are defeated to advance to the next level
+                if (currentEnemies.length === 0 && !isGameOver) {
+                    loadLevel(currentLevelIndex + 1);
+                }
+
+
+                // Check if player has fallen
+                if (player.y > gameHeight) {
+                    gameOver();
+                }
+
+                // Update UI elements
+                scoreElement.textContent = score + '$';
+                banknoteCounterElement.textContent = banknotesCollected;
+                levelCounterElement.textContent = currentLevelIndex + 1;
+            }
+            
+            function drawMenu() {
+                ctx.fillStyle = '#1a202c';
+                ctx.fillRect(0, 0, gameWidth, gameHeight);
+                menuContainer.style.display = 'flex';
+                bestScoreDisplay.textContent = `Meilleur score : ${bestScore}$`;
+            }
+
+
+            // Function to draw the player
+            function drawPlayer() {
+                ctx.save();
+                ctx.translate(player.x, player.y);
+
+                if (player.invincible) {
+                    // Make the player flash when invincible
+                    ctx.globalAlpha = (Math.sin(Date.now() / 100) + 1) / 2;
+                }
+
+                const img = document.getElementById('player-image');
+                ctx.drawImage(img, 0, 0, player.width, player.height);
+                
+                ctx.restore();
+            }
+            
+            function drawHealthBar(x, y, width, height, health, maxHealth) {
+                if (health > 0) {
+                    ctx.fillStyle = 'red';
+                    ctx.fillRect(x, y, width, height);
+
+                    ctx.fillStyle = 'lime';
+                    const healthWidth = (health / maxHealth) * width;
+                    ctx.fillRect(x, y, healthWidth, height);
+
+                    ctx.strokeStyle = 'white';
+                    ctx.strokeRect(x, y, width, height);
+                }
+            }
+
+
+            // Draw game elements
+            function draw() {
+                ctx.fillStyle = '#2d3748';
+                ctx.fillRect(0, 0, gameWidth, gameHeight);
+
+                for (let i = 0; i < currentPlatforms.length; i++) {
+                    let platform = currentPlatforms[i];
+                    ctx.fillStyle = platform.color;
+                    ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+                }
+
+                for (let i = 0; i < currentBanknotes.length; i++) {
+                    let banknote = currentBanknotes[i];
+                    if (!banknote.collected) {
+                        ctx.fillStyle = banknote.color;
+                        ctx.fillRect(banknote.x, banknote.y, banknote.width, banknote.height);
+                        ctx.strokeStyle = '#285e61';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(banknote.x, banknote.y, banknote.width, banknote.height);
+                    }
+                }
+                
+                for (let i = 0; i < mines.length; i++) {
+                    let mine = mines[i];
+                    if (!mine.isExploded) {
+                        ctx.fillStyle = mine.color;
+                        ctx.beginPath();
+                        ctx.arc(mine.x + mine.width / 2, mine.y + mine.height / 2, mine.width / 2, 0, 2 * Math.PI);
+                        ctx.fill();
+                    }
+                }
+                
+                for (let i = 0; i < bloodSplatter.length; i++) {
+                    let particle = bloodSplatter[i];
+                    ctx.fillStyle = `rgba(139, 0, 0, ${particle.lifespan / 60})`; // Dark red with fade
+                    ctx.beginPath();
+                    ctx.arc(particle.x, particle.y, particle.size / 2, 0, 2 * Math.PI);
+                    ctx.fill();
+                }
+
+                for (let i = 0; i < currentEnemies.length; i++) {
+                    let enemy = currentEnemies[i];
+                    ctx.fillStyle = enemy.color;
+                    ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+                    drawHealthBar(enemy.x, enemy.y - 15, enemy.width, 5, enemy.health, enemy.maxHealth);
+                    
+                    if (enemy.isStunned) {
+                        ctx.fillStyle = 'yellow';
+                        ctx.font = '20px "Press Start 2P"';
+                        ctx.fillText('🌟', enemy.x + enemy.width / 2 - 10, enemy.y - 25);
+                        ctx.fillText('🌟', enemy.x + enemy.width / 2, enemy.y - 25);
+                        ctx.fillText('🌟', enemy.x + enemy.width / 2 + 10, enemy.y - 25);
+                    }
+                }
+
+                for (let i = 0; i < projectiles.length; i++) {
+                    let projectile = projectiles[i];
+                    ctx.fillStyle = projectile.color;
+                    ctx.fillRect(projectile.x, projectile.y, projectile.width, projectile.height);
+                }
+                
+                for (let i = 0; i < enemyProjectiles.length; i++) {
+                    let projectile = enemyProjectiles[i];
+                    ctx.fillStyle = projectile.color;
+                    ctx.fillRect(projectile.x, projectile.y, projectile.width, projectile.height);
+                }
+
+                drawPlayer();
+            }
+
+            // Start the game loop after initialization
+            soundToggleButton.addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                soundToggleButton.textContent = soundEnabled ? 'Désactiver le son' : 'Activer le son';
+                soundToggleButtonMenu.textContent = soundEnabled ? 'Désactiver le son' : 'Activer le son';
+            });
+            
+            soundToggleButtonMenu.addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                soundToggleButton.textContent = soundEnabled ? 'Désactiver le son' : 'Activer le son';
+                soundToggleButtonMenu.textContent = soundEnabled ? 'Désactiver le son' : 'Activer le son';
+            });
+            
+            setTimeout(() => {
+                gameState = 'playing';
+                menuContainer.style.display = 'none';
+                resetGame();
+            }, 5000); // 5 seconds timer
+            gameLoop();
+        };
+    </script>
+    <img id="player-image" src="Dodji.png" style="display:none;">
+</body>
+</html>
+
+
+
